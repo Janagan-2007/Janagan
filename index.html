@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Secure Password Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--primary:#6366f1;--bg1:#4f46e5;--bg2:#7c3aed;--card:rgba(255,255,255,.15);--text:#fff;
+}
+body.light{--card:rgba(255,255,255,.9);--text:#222;background:#f3f4f6;}
+*{box-sizing:border-box;font-family:Poppins,sans-serif}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;background:linear-gradient(135deg,var(--bg1),var(--bg2));transition:.3s;color:var(--text)}
+.card{width:450px;max-width:100%;background:var(--card);backdrop-filter:blur(18px);padding:24px;border-radius:24px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.top{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:24px;margin:0}
+.controls button,.icon{border:none;cursor:pointer;border-radius:10px;padding:10px}
+.password-wrap{display:flex;gap:8px;margin:20px 0}
+input[type=text],input[type=password]{flex:1;padding:14px;border:none;border-radius:12px}
+.row{display:flex;justify-content:space-between;margin:10px 0}
+.option{display:flex;justify-content:space-between;background:rgba(255,255,255,.12);padding:10px;border-radius:10px;margin:8px 0}
+.generate{width:100%;padding:14px;border:none;border-radius:12px;background:var(--primary);color:#fff;font-weight:600;cursor:pointer;margin-top:10px}
+.bar{height:10px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
+.progress{height:100%;width:0;background:#22c55e;transition:.3s}
+.themes{display:flex;gap:8px}
+.dot{width:20px;height:20px;border-radius:50%;cursor:pointer}
+.stats{margin-top:15px;font-size:14px}
+.toast{position:fixed;top:20px;right:20px;background:#22c55e;color:#fff;padding:10px 15px;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="top">
+<h1>🔐 Password Generator</h1>
+<div class="controls">
+<button onclick="toggleMode()">🌙</button>
+</div>
+</div>
+
+<div class="themes">
+<div class="dot" style="background:#6366f1" onclick="theme('#4f46e5','#7c3aed','#6366f1')"></div>
+<div class="dot" style="background:#10b981" onclick="theme('#059669','#10b981','#10b981')"></div>
+<div class="dot" style="background:#ef4444" onclick="theme('#dc2626','#ef4444','#ef4444')"></div>
+<div class="dot" style="background:#f59e0b" onclick="theme('#d97706','#f59e0b','#f59e0b')"></div>
+</div>
+
+<div class="password-wrap">
+<input type="password" id="password" readonly>
+<button class="icon" onclick="togglePassword()">👁</button>
+<button class="icon" onclick="copyPassword()">📋</button>
+</div>
+
+<div class="row">
+<span>Length</span><span id="lenVal">12</span>
+</div>
+<input type="range" id="length" min="6" max="32" value="12" style="width:100%">
+
+<div class="option"><label>Uppercase</label><input type="checkbox" id="upper" checked></div>
+<div class="option"><label>Lowercase</label><input type="checkbox" id="lower" checked></div>
+<div class="option"><label>Numbers</label><input type="checkbox" id="number" checked></div>
+<div class="option"><label>Symbols</label><input type="checkbox" id="symbol" checked></div>
+
+<button class="generate" onclick="generatePassword()">Generate Password</button>
+
+<h3>Strength</h3>
+<div class="bar"><div class="progress" id="progress"></div></div>
+<p id="strength">-</p>
+
+<div class="stats" id="stats"></div>
+</div>
+
+<script>
+const len=document.getElementById('length');
+len.oninput=()=>lenVal.textContent=len.value;
+
+function generatePassword(){
+let chars='';
+if(upper.checked) chars+='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+if(lower.checked) chars+='abcdefghijklmnopqrstuvwxyz';
+if(number.checked) chars+='0123456789';
+if(symbol.checked) chars+='!@#$%^&*()_+{}[]<>?';
+if(!chars) return alert('Select one option');
+
+let p='';
+for(let i=0;i<len.value;i++) p+=chars[Math.floor(Math.random()*chars.length)];
+password.value=p;
+updateStrength(p);
+}
+
+function updateStrength(p){
+let s=0;
+if(p.length>=8)s++;
+if(p.length>=12)s++;
+if(/[A-Z]/.test(p))s++;
+if(/[0-9]/.test(p))s++;
+if(/[^A-Za-z0-9]/.test(p))s++;
+
+progress.style.width=(s*20)+'%';
+strength.innerText=s<=2?'Weak':s<=4?'Medium':'Strong';
+
+stats.innerHTML=`Length: ${p.length}<br>
+Uppercase: ${(p.match(/[A-Z]/g)||[]).length}<br>
+Lowercase: ${(p.match(/[a-z]/g)||[]).length}<br>
+Numbers: ${(p.match(/[0-9]/g)||[]).length}<br>
+Symbols: ${(p.match(/[^A-Za-z0-9]/g)||[]).length}`;
+}
+
+function copyPassword(){
+if(!password.value)return;
+navigator.clipboard.writeText(password.value);
+let t=document.createElement('div');
+t.className='toast';t.innerText='✓ Copied';
+document.body.appendChild(t);
+setTimeout(()=>t.remove(),2000);
+}
+
+function togglePassword(){
+password.type=password.type==='password'?'text':'password';
+}
+
+function toggleMode(){
+document.body.classList.toggle('light');
+}
+
+function theme(a,b,c){
+document.documentElement.style.setProperty('--bg1',a);
+document.documentElement.style.setProperty('--bg2',b);
+document.documentElement.style.setProperty('--primary',c);
+}
+
+generatePassword();
+</script>
+</body>
+</html>
